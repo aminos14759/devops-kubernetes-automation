@@ -1,0 +1,13 @@
+---
+- name: Test Kubernetes infrastructure
+  hosts: k8s_cluster
+  gather_facts: yes
+
+  tasks:
+    - name: Display hostname
+      debug:
+        msg: "Connected successfully to {{ inventory_hostname }}"
+
+    - name: Display operating system
+      debug:
+        msg: "{{ ansible_distribution }} {{ ansible_distribution_version }}"
