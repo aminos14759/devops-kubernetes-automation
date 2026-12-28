@@ -1,32 +1,27 @@
 
 ---
+# PLAY 1: Prepare all Kubernetes nodes
 - name: Prepare Kubernetes nodes
   hosts: k8s_cluster
   become: true
   gather_facts: true
 
   roles:
-    # 1. Prepare the operating system and kernel
     - common
-
-    # 2. Install and configure the container runtime
     - containerd
     - kubernetes
 
   tasks:
-    # 3. Display node information
     - name: Display hostname
       ansible.builtin.debug:
         msg: "Node {{ inventory_hostname }} prepared successfully"
 
-    # 4. Verify that swap is disabled
     - name: Verify swap is disabled
       ansible.builtin.command: swapon --show
       register: swap_status
       changed_when: false
       failed_when: swap_status.stdout != ""
 
-    # 5. Verify required kernel modules
     - name: Verify required kernel modules
       ansible.builtin.command: lsmod
       register: loaded_modules
@@ -35,14 +30,12 @@
         'overlay' not in loaded_modules.stdout or
         'br_netfilter' not in loaded_modules.stdout
 
-    # 6. Verify containerd service
     - name: Verify containerd is running
       ansible.builtin.command: systemctl is-active containerd
       register: containerd_status
       changed_when: false
       failed_when: containerd_status.stdout != "active"
 
-    # 7. Verify SystemdCgroup configuration
     - name: Verify SystemdCgroup is enabled
       ansible.builtin.command: >
         grep -E '^[[:space:]]*SystemdCgroup = true'
@@ -51,7 +44,11 @@
       changed_when: false
       failed_when: cgroup_status.rc != 0
 
-    # 8. Final confirmation
-    - name: Display successful preparation
-      ansible.builtin.debug:
-        msg: "{{ inventory_hostname }} is ready for Kubernetes installation"
+# PLAY 2: Initialize Kubernetes Control Plane
+- name: Initialize Kubernetes Control Plane
+  hosts: control_plane
+  become: true
+  gather_facts: false
+
+  roles:
+    - control-plane
