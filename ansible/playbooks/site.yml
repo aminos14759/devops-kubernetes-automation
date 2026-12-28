@@ -12,10 +12,6 @@
     - kubernetes
 
   tasks:
-    - name: Display hostname
-      ansible.builtin.debug:
-        msg: "Node {{ inventory_hostname }} prepared successfully"
-
     - name: Verify swap is disabled
       ansible.builtin.command: swapon --show
       register: swap_status
@@ -52,3 +48,12 @@
 
   roles:
     - control-plane
+
+# PLAY 3: Install Kubernetes network
+- name: Install Flannel CNI
+  hosts: control_plane
+  become: true
+  gather_facts: false
+
+  roles:
+    - flannel
