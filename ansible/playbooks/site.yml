@@ -1,13 +1,28 @@
+
 ---
-- name: Test Kubernetes infrastructure
+- name: Prepare Kubernetes nodes
   hosts: k8s_cluster
-  gather_facts: yes
+  become: true
+  gather_facts: true
+
+  roles:
+    - common
 
   tasks:
     - name: Display hostname
-      debug:
-        msg: "Connected successfully to {{ inventory_hostname }}"
+      ansible.builtin.debug:
+        msg: "Node {{ inventory_hostname }} prepared successfully"
 
-    - name: Display operating system
-      debug:
-        msg: "{{ ansible_distribution }} {{ ansible_distribution_version }}"
+    - name: Verify swap is disabled
+      ansible.builtin.command: swapon --show
+      register: swap_status
+      changed_when: false
+      failed_when: swap_status.stdout != ""
+
+    - name: Verify required kernel modules
+      ansible.builtin.command: "lsmod"
+      register: loaded_modules
+      changed_when: false
+      failed_when: >
+        'overlay' not in loaded_modules.stdout or
+        'br_netfilter' not in loaded_modules.stdout
