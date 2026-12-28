@@ -93,3 +93,11 @@
     - name: Show cluster status
       ansible.builtin.debug:
         var: nodes_status.stdout_lines
+# PLAY 6: Install Docker Engine on Control Plane
+- name: Install Docker Engine
+  hosts: control_plane
+  become: true
+  gather_facts: true
+
+  roles:
+    - docker
