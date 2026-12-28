@@ -11,6 +11,7 @@
 
     # 2. Install and configure the container runtime
     - containerd
+    - kubernetes
 
   tasks:
     # 3. Display node information
