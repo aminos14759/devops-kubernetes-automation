@@ -51,3 +51,19 @@
     name: kubelet
     enabled: true
     state: started
+
+- name: Configure Kubernetes node IP
+  ansible.builtin.lineinfile:
+    path: /etc/default/kubelet
+    regexp: '^KUBELET_EXTRA_ARGS='
+    line: 'KUBELET_EXTRA_ARGS=--node-ip={{ ansible_host }}'
+    create: true
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Restart kubelet with the correct node IP
+  ansible.builtin.systemd:
+    name: kubelet
+    state: restarted
+    enabled: true
