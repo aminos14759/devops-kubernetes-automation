@@ -40,7 +40,8 @@
       changed_when: false
       failed_when: cgroup_status.rc != 0
 
-# PLAY 2: Initialize Kubernetes Control Plane
+
+# PLAY 2: Initialize Control Plane
 - name: Initialize Kubernetes Control Plane
   hosts: control_plane
   become: true
@@ -49,7 +50,8 @@
   roles:
     - control-plane
 
-# PLAY 3: Install Kubernetes network
+
+# PLAY 3: Install Flannel CNI
 - name: Install Flannel CNI
   hosts: control_plane
   become: true
@@ -57,3 +59,37 @@
 
   roles:
     - flannel
+
+
+# PLAY 4: Join Worker to Kubernetes cluster
+- name: Join Worker nodes to Kubernetes cluster
+  hosts: workers
+  become: true
+  gather_facts: false
+
+  roles:
+    - worker-join
+
+
+# PLAY 5: Verify complete Kubernetes cluster
+- name: Verify Kubernetes cluster
+  hosts: control_plane
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Wait for all Kubernetes nodes to become Ready
+      ansible.builtin.command:
+        cmd: kubectl --kubeconfig=/etc/kubernetes/admin.conf wait --for=condition=Ready nodes --all --timeout=300s
+      register: nodes_ready
+      changed_when: false
+
+    - name: Display Kubernetes nodes
+      ansible.builtin.command:
+        cmd: kubectl --kubeconfig=/etc/kubernetes/admin.conf get nodes -o wide
+      register: nodes_status
+      changed_when: false
+
+    - name: Show cluster status
+      ansible.builtin.debug:
+        var: nodes_status.stdout_lines

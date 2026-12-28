@@ -1,0 +1,30 @@
+
+---
+- name: Check if Worker is already joined to Kubernetes
+  ansible.builtin.stat:
+    path: /etc/kubernetes/kubelet.conf
+  register: kubelet_config
+
+- name: Generate Kubernetes join command on Master
+  ansible.builtin.command:
+    cmd: kubeadm token create --print-join-command
+  delegate_to: "{{ groups['control_plane'][0] }}"
+  become: true
+  register: join_command
+  changed_when: false
+  run_once: true
+  when: not kubelet_config.stat.exists
+
+- name: Join Worker to Kubernetes cluster
+  ansible.builtin.command:
+    cmd: "{{ join_command.stdout }} --cri-socket=unix:///run/containerd/containerd.sock"
+  when: not kubelet_config.stat.exists
+
+- name: Wait for kubelet configuration
+  ansible.builtin.wait_for:
+    path: /etc/kubernetes/kubelet.conf
+    timeout: 120
+
+- name: Display Worker join status
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }} successfully joined the Kubernetes cluster"
